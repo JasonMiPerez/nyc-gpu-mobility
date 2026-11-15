@@ -1,0 +1,862 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore historical NYC yellow taxi findings and a CPU/GPU processing study.">
+  <title>NYC Mobility Observatory · The pitch</title>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap">
+  <style>
+    :root {
+      --bg: #07070d;
+      --panel: #11141b;
+      --fg: #fefefe;
+      --muted: #acb6c6;
+      --line: #273d59;
+      --bar: #454b57;
+      --gold: #f5c40a;
+      --navy: #021f59;
+      --orange: #df5627;
+      --display: 'Space Grotesk', Arial, sans-serif;
+      color-scheme: dark
+    }
+
+    :root[data-theme=light] {
+      --bg: #fefefe;
+      --panel: #f4f5f7;
+      --fg: #0d0d0d;
+      --muted: #536074;
+      --line: #d2dbe6;
+      --bar: #8b929c;
+      --gold: #f2b705;
+      --orange: #d94929;
+      color-scheme: light
+    }
+
+    * {
+      box-sizing: border-box
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: 30px
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: Inter, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.65
+    }
+
+    a {
+      color: inherit
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer
+    }
+
+    a,
+    button {
+      -webkit-tap-highlight-color: transparent
+    }
+
+    a:focus-visible,
+    button:focus-visible,
+    summary:focus-visible {
+      outline: 3px solid var(--gold);
+      outline-offset: 5px
+    }
+
+    .skip {
+      position: absolute;
+      top: -100px;
+      left: 16px;
+      background: var(--gold);
+      color: #07070d;
+      padding: 10px;
+      z-index: 2
+    }
+
+    .skip:focus {
+      top: 10px
+    }
+
+    .shell {
+      max-width: 1160px;
+      margin: auto;
+      padding: 0 36px
+    }
+
+    .top {
+      min-height: 100px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      font-family: var(--display);
+      font-weight: 600;
+      font-size: 15px;
+      line-height: 1.2
+    }
+
+    .brand svg {
+      width: 30px;
+      height: 30px;
+      color: var(--gold);
+      flex-shrink: 0
+    }
+
+    .top nav {
+      display: flex;
+      align-self: stretch;
+      gap: 32px
+    }
+
+    .top nav a {
+      display: flex;
+      align-items: center;
+      position: relative;
+      text-decoration: none;
+      color: var(--muted);
+      font-size: 12px;
+      white-space: nowrap
+    }
+
+    .top nav a span {
+      font-size: 9px;
+      margin-right: 7px
+    }
+
+    .top nav a[aria-current] {
+      color: var(--fg)
+    }
+
+    .top nav a[aria-current]:after {
+      content: '';
+      position: absolute;
+      bottom: 0;
+      height: 2px;
+      background: var(--gold);
+      left: 0;
+      right: 0
+    }
+
+    .theme {
+      border: 1px solid var(--line);
+      border-radius: 25px;
+      padding: 7px 14px;
+      background: var(--panel);
+      color: var(--muted);
+      font-size: 12px
+    }
+
+    .content {
+      max-width: 900px;
+      margin: auto
+    }
+
+    .hero {
+      padding-top: 74px
+    }
+
+    .meta {
+      display: flex;
+      justify-content: space-between;
+      gap: 15px
+    }
+
+    .eyebrow {
+      text-transform: uppercase;
+      letter-spacing: .15em;
+      font-size: 10px;
+      color: var(--muted);
+      margin: 0
+    }
+
+    .hero h1 {
+      font-family: var(--display);
+      font-size: clamp(42px, 6.1vw, 80px);
+      line-height: 1.05;
+      letter-spacing: -.055em;
+      font-weight: 600;
+      margin: 52px 0 48px
+    }
+
+    mark {
+      background: var(--gold);
+      color: #07070d;
+      padding: 0 .08em;
+      box-decoration-break: clone;
+      -webkit-box-decoration-break: clone
+    }
+
+    .intro {
+      display: flex;
+      justify-content: space-between;
+      gap: 35px;
+      align-items: center;
+      margin-bottom: 52px
+    }
+
+    .intro p {
+      color: var(--muted);
+      max-width: 550px;
+      margin: 0;
+      font-size: 16px
+    }
+
+    .round {
+      border: 1px solid var(--line);
+      border-radius: 50%;
+      width: 48px;
+      height: 48px;
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+      text-decoration: none
+    }
+
+    .rows {
+      border-top: 1px solid var(--line)
+    }
+
+    .row {
+      display: grid;
+      grid-template-columns: 40px 180px 1fr;
+      gap: 25px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line)
+    }
+
+    .number {
+      font-size: 10px;
+      color: var(--gold);
+      padding-top: 4px
+    }
+
+    .row h2 {
+      font-size: 13px;
+      margin: 0;
+      font-weight: 600
+    }
+
+    .row p {
+      font-size: 13px;
+      color: var(--muted);
+      margin: 0
+    }
+
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      margin: 65px 0;
+      gap: 0
+    }
+
+    .stats div {
+      border-left: 1px solid var(--line);
+      padding: 8px 22px
+    }
+
+    .stats div:first-child {
+      border: 0;
+      padding-left: 0
+    }
+
+    .stats dd {
+      font-family: var(--display);
+      font-weight: 600;
+      font-size: 42px;
+      line-height: 1.2;
+      letter-spacing: -.06em;
+      margin: 0 0 9px
+    }
+
+    .stats dt {
+      color: var(--muted);
+      font-size: 10px
+    }
+
+    .proof {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      padding: 40px
+    }
+
+    .proof-head {
+      display: grid;
+      grid-template-columns: 1.4fr 1fr;
+      gap: 65px;
+      align-items: end;
+      margin-bottom: 40px
+    }
+
+    .proof h2 {
+      font: 500 clamp(28px, 3.5vw, 42px)/1.12 var(--display);
+      letter-spacing: -.045em;
+      margin: 16px 0 0
+    }
+
+    .proof h2 em {
+      font-style: normal;
+      color: var(--gold)
+    }
+
+    .proof-head>p {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0
+    }
+
+    #jfk svg {
+      width: 100%;
+      height: auto;
+      display: block
+    }
+
+    svg text {
+      font-family: Inter, Arial, sans-serif;
+      font-size: 10px;
+      fill: var(--muted)
+    }
+
+    svg .grid {
+      stroke: var(--line);
+      stroke-width: .7
+    }
+
+    svg .b {
+      fill: var(--bar)
+    }
+
+    svg .b.hl {
+      fill: var(--gold)
+    }
+
+    svg text.hl {
+      fill: var(--fg);
+      font-weight: 600
+    }
+
+    .chart-caption {
+      display: flex;
+      justify-content: space-between;
+      gap: 25px;
+      border-top: 1px solid var(--line);
+      padding-top: 14px;
+      font-size: 10px;
+      color: var(--muted)
+    }
+
+    .chart-caption strong {
+      color: var(--fg)
+    }
+
+    .chart-table {
+      margin-top: 16px;
+      font-size: 12px;
+      color: var(--muted)
+    }
+
+    .chart-table table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 15px
+    }
+
+    .chart-table th,
+    .chart-table td {
+      border-bottom: 1px solid var(--line);
+      padding: 6px;
+      text-align: left
+    }
+
+    .speed {
+      display: grid;
+      grid-template-columns: 1.5fr 1fr 1fr;
+      border-block: 1px solid var(--line);
+      margin: 65px 0
+    }
+
+    .speed>div {
+      padding: 26px 20px;
+      border-left: 1px solid var(--line)
+    }
+
+    .speed>div:first-child {
+      border: 0;
+      padding-left: 0;
+      display: flex;
+      gap: 14px;
+      align-items: center
+    }
+
+    .speed strong {
+      font: 600 24px/1.1 var(--display);
+      white-space: nowrap
+    }
+
+    .speed>div:first-child strong {
+      font-size: 70px;
+      letter-spacing: -.07em
+    }
+
+    .speed p {
+      color: var(--muted);
+      font-size: 11px;
+      margin: 5px 0;
+      max-width: 260px
+    }
+
+    .speed small {
+      font-size: 13px
+    }
+
+    .cta {
+      background: var(--navy);
+      color: #fefefe;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 50px;
+      padding: 45px;
+      margin-bottom: 85px
+    }
+
+    .cta h2 {
+      font: 500 clamp(26px, 3vw, 38px)/1.2 var(--display);
+      letter-spacing: -.04em;
+      max-width: 510px;
+      margin: 0
+    }
+
+    .button {
+      background: var(--gold);
+      color: #07070d;
+      padding: 14px 19px;
+      white-space: nowrap;
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 600
+    }
+
+    .button span {
+      margin-left: 20px
+    }
+
+    .footer {
+      border-top: 1px solid var(--line);
+      padding: 55px 0 24px
+    }
+
+    .footer-main {
+      display: grid;
+      grid-template-columns: 1fr 1fr .6fr;
+      gap: 50px
+    }
+
+    .footer .brand {
+      font-size: 20px;
+      align-self: start
+    }
+
+    .footer p {
+      font-size: 11px;
+      color: var(--muted);
+      margin: 0
+    }
+
+    .footer nav {
+      display: flex;
+      flex-direction: column;
+      font-size: 11px;
+      gap: 4px
+    }
+
+    .footer nav a {
+      text-decoration: none
+    }
+
+    .source {
+      margin-top: 55px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line)
+    }
+
+    .source p {
+      font-size: 10px
+    }
+
+    .footer-bottom {
+      margin-top: 26px;
+      display: flex;
+      justify-content: space-between;
+      gap: 20px
+    }
+
+    .footer-bottom p {
+      font-size: 9px;
+      letter-spacing: .08em;
+      text-transform: uppercase
+    }
+
+    @media(max-width:760px) {
+      .shell {
+        padding: 0 22px
+      }
+
+      .top {
+        flex-wrap: wrap;
+        gap: 16px;
+        padding-top: 22px
+      }
+
+      .top nav {
+        order: 3;
+        width: 100%;
+        height: 48px;
+        justify-content: center;
+        gap: 25px
+      }
+
+      .brand {
+        font-size: 13px
+      }
+
+      .hero {
+        padding-top: 40px
+      }
+
+      .hero h1 {
+        margin: 32px 0;
+        font-size: clamp(40px, 8vw, 64px)
+      }
+
+      .meta {
+        flex-direction: column;
+        gap: 8px
+      }
+
+      .row {
+        grid-template-columns: 24px 130px 1fr;
+        gap: 12px
+      }
+
+      .stats dd {
+        font-size: 30px
+      }
+
+      .stats div {
+        padding-inline: 14px
+      }
+
+      .proof {
+        padding: 25px
+      }
+
+      .proof-head {
+        gap: 25px;
+        grid-template-columns: 1fr
+      }
+
+      .speed>div:first-child strong {
+        font-size: 50px
+      }
+
+      .speed>div {
+        padding: 22px 14px
+      }
+
+      .cta {
+        padding: 28px;
+        gap: 28px;
+        flex-direction: column;
+        align-items: flex-start
+      }
+
+      .footer-main {
+        gap: 25px;
+        grid-template-columns: 1fr 1fr
+      }
+
+      .footer-main>nav {
+        grid-column: 2
+      }
+
+      .chart-caption {
+        flex-direction: column;
+        gap: 6px
+      }
+    }
+
+    @media(max-width:480px) {
+      .row {
+        grid-template-columns: 24px 1fr
+      }
+
+      .row p {
+        grid-column: 2
+      }
+
+      .stats {
+        grid-template-columns: repeat(2, 1fr);
+        row-gap: 28px;
+        margin-block: 42px
+      }
+
+      .stats div:nth-child(3) {
+        border: 0;
+        padding-left: 0
+      }
+
+      .speed {
+        grid-template-columns: 1fr 1fr;
+        margin-block: 42px
+      }
+
+      .speed>div:first-child {
+        grid-column: 1/-1;
+        border-bottom: 1px solid var(--line)
+      }
+
+      .speed>div:nth-child(2) {
+        border: 0;
+        padding-left: 0
+      }
+
+      .proof {
+        padding: 20px
+      }
+
+      .footer-main {
+        grid-template-columns: 1fr
+      }
+
+      .footer-main>nav {
+        grid-column: auto
+      }
+
+      .footer-bottom {
+        flex-direction: column
+      }
+
+      .intro p {
+        font-size: 14px
+      }
+
+      .hero h1 {
+        font-size: 42px
+      }
+
+      .top nav {
+        gap: 18px
+      }
+    }
+
+    @media(prefers-reduced-motion:reduce) {
+      html {
+        scroll-behavior: auto
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <div class="shell">
+    <header class="top">
+      <a class="brand" href="pitch.html"><svg viewBox="0 0 48 48" aria-hidden="true">
+          <path fill="currentColor" d="M17 7h14v5h5l5 12 4 4v12h-5v5h-6v-5H14v5H8v-5H3V28l4-4 5-12h5z" />
+          <path fill="var(--bg)" d="M15 16h18l4 10H11z" />
+          <circle fill="var(--bg)" cx="12" cy="33" r="3" />
+          <circle fill="var(--bg)" cx="36" cy="33" r="3" />
+        </svg><span>NYC Mobility Observatory</span></a>
+      <nav aria-label="Main navigation"><a href="pitch.html" aria-current="page"><span>01</span>The pitch</a><a
+          href="app.html"><span>02</span>Explore trips</a><a href="app.html#engine"><span>03</span>The engine</a></nav>
+      <button class="theme" id="theme" type="button" aria-label="Switch to light theme">☼ Light</button>
+    </header>
+    <main class="content" id="main">
+      <section class="hero" aria-labelledby="headline">
+        <div class="meta">
+          <p class="eyebrow">Capstone study</p>
+          <p class="eyebrow">Yellow taxi records · Jan–Jun 2024</p>
+        </div>
+        <h1 id="headline">JFK to Manhattan<br>takes <mark>30 minutes</mark> at<br>4am and <mark>68</mark> at 7am.</h1>
+        <div class="intro">
+          <p>We turned 20 million New York taxi records into one practical historical question: how does a typical trip
+            change by the hour?</p><a class="round" href="#proof" aria-label="See the supporting chart">↓</a>
+        </div>
+      </section>
+      <section class="rows" aria-label="About the project">
+        <div class="row"><span class="number">01</span>
+          <h2>The problem</h2>
+          <p>Millions of recorded taxi trips contain patterns that are difficult to see row by row. We summarize how
+            observed trip times vary across zones and pickup hours.</p>
+        </div>
+        <div class="row"><span class="number">02</span>
+          <h2>What we built</h2>
+          <p>A pipeline that prepares the city's trip records and measures movement between taxi zones, hour by hour,
+            with a browser-based explorer for saved results.</p>
+        </div>
+        <div class="row"><span class="number">03</span>
+          <h2>Why it's fast</h2>
+          <p>The team's six-month benchmark reports 36.499 seconds on an NVIDIA GPU and 309.137 seconds for the matched
+            CPU implementation on the measured server.</p>
+        </div>
+        <div class="row"><span class="number">04</span>
+          <h2>What it is not</h2>
+          <p>Not live traffic, a booking service, a street-routing engine, or a validated prediction of a future
+            journey. The explorer describes historical yellow taxi records.</p>
+        </div>
+      </section>
+      <dl class="stats" aria-label="Study summary">
+        <div>
+          <dd>20.33M</dd>
+          <dt>source records</dt>
+        </div>
+        <div>
+          <dd>263</dd>
+          <dt>mapped taxi zones</dt>
+        </div>
+        <div>
+          <dd>36.499s</dd>
+          <dt>GPU processing median</dt>
+        </div>
+        <div>
+          <dd>8.47×</dd>
+          <dt>CPU time ÷ GPU time</dt>
+        </div>
+      </dl>
+      <section class="proof" id="proof" aria-labelledby="proof-title">
+        <div class="proof-head">
+          <div>
+            <p class="eyebrow">The proof · one route story</p>
+            <h2 id="proof-title">The hour you leave<br>can <em>double</em> the<br>recorded trip time.</h2>
+          </div>
+          <p>Median weekday duration from JFK Airport to the 38 taxi zones inside Manhattan's congestion-charge area.
+          </p>
+        </div>
+        <div id="jfk" role="img"
+          aria-label="Historical median weekday duration by pickup hour. At 4am: 30 minutes; at 7am: 68 minutes. Values are preliminary, January to June 2024.">
+        </div>
+        <div class="chart-caption"><span><strong>247,000</strong> trips in this preliminary route cut</span><span>Median
+            minutes by pickup hour · Jan–Jun 2024</span></div>
+        <details class="chart-table">
+          <summary>View chart values as a table</summary>
+          <table>
+            <caption>Recorded median duration by pickup hour</caption>
+            <thead>
+              <tr>
+                <th scope="col">Pickup hour</th>
+                <th scope="col">Median minutes</th>
+              </tr>
+            </thead>
+            <tbody id="chart-values"></tbody>
+          </table>
+        </details>
+      </section>
+      <section class="speed" aria-label="Preliminary recorded taxi speed findings">
+        <div><strong>6.7</strong>
+          <div><small>mph</small>
+            <p>Average taxi speed in lower and midtown Manhattan at noon on a weekday.</p>
+          </div>
+        </div>
+        <div><strong>9.5 mph</strong>
+          <p>Slowest citywide hour in the branch study: Thursday, 5pm.</p>
+        </div>
+        <div><strong>25.9 mph</strong>
+          <p>Fastest citywide hour in the branch study: Sunday, 6am.</p>
+        </div>
+      </section>
+      <section class="cta" aria-label="Explore more results">
+        <h2>Go beyond the headline.<br>Compare 132 directed zone pairs across weekday and weekend hours.</h2><a
+          class="button" href="app.html">Open the trip explorer <span aria-hidden="true">→</span></a>
+      </section>
+    </main>
+    <footer class="footer content">
+      <div class="footer-main"><a href="pitch.html" class="brand"><svg viewBox="0 0 48 48" aria-hidden="true">
+            <path fill="currentColor" d="M17 7h14v5h5l5 12 4 4v12h-5v5h-6v-5H14v5H8v-5H3V28l4-4 5-12h5z" />
+            <path fill="var(--bg)" d="M15 16h18l4 10H11z" />
+            <circle fill="var(--bg)" cx="12" cy="33" r="3" />
+            <circle fill="var(--bg)" cx="36" cy="33" r="3" />
+          </svg><span>NYC Mobility<br>Observatory</span></a>
+        <p>Historical NYC yellow taxi analysis and a native CPU/GPU processing study.</p>
+        <nav aria-label="Footer navigation"><a href="pitch.html">The pitch</a><a href="app.html">Explore trips</a><a
+            href="app.html#engine">The engine</a></nav>
+      </div>
+      <div class="source">
+        <p>Source: NYC Taxi and Limousine Commission yellow taxi records, January–June 2024. Trip-time and speed figures
+          are preliminary summaries supplied in the team's frontend materials (trips of 1–180 minutes and 0.1–100
+          miles); they may differ from the main pipeline. Benchmark timings describe the team's measured server
+          workload, not website response time. The explorer covers 12 sample zones; the broader study maps 263 zones.
+        </p>
+      </div>
+      <div class="footer-bottom">
+        <p>January–June 2024 · preliminary frontend trip-time cut</p>
+        <p>NYC Mobility Observatory</p>
+      </div>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      // Median minutes by pickup hour (0-23), JFK to congestion-zone Manhattan, weekdays, Jan-Jun 2024.
+      var JFK = [36.2, 33.1, 31.0, 30.5, 30.1, 38.3, 52.9, 67.6, 65.5, 55.7, 57.1, 55.8, 54.4, 58.1, 63.1, 66.6, 63.1, 59.4, 51.4, 43.2, 38.5, 36.5, 37.0, 42.0];
+      var HL = { 4: "30 min", 7: "68 min" };
+      var TICKS = { 0: "12am", 4: "4am", 8: "8am", 12: "12pm", 16: "4pm", 20: "8pm" };
+      var NS = "http://www.w3.org/2000/svg";
+      function el(name, attrs, text) {
+        var e = document.createElementNS(NS, name);
+        for (var k in attrs) e.setAttribute(k, attrs[k]);
+        if (text != null) e.textContent = text;
+        return e;
+      }
+      function draw() {
+        var host = document.getElementById("jfk");
+        var W = Math.max(280, Math.round(host.clientWidth || 720));
+        var H = 260, m = { l: 30, r: 6, t: 26, b: 26 };
+        var pw = W - m.l - m.r, ph = H - m.t - m.b, yMax = 80;
+        var y = function (v) { return m.t + ph - (v / yMax) * ph; };
+        var step = pw / 24, bw = Math.max(4, step * 0.68);
+        var svg = el("svg", { viewBox: "0 0 " + W + " " + H, width: W, height: H });
+        [0, 20, 40, 60, 80].forEach(function (v) {
+          svg.appendChild(el("line", { "class": "grid", x1: m.l, x2: W - m.r, y1: y(v), y2: y(v) }));
+          svg.appendChild(el("text", { x: m.l - 6, y: y(v) + 4, "text-anchor": "end" }, v));
+        });
+        JFK.forEach(function (v, h) {
+          var x = m.l + h * step + (step - bw) / 2;
+          svg.appendChild(el("rect", { "class": "b" + (HL[h] ? " hl" : ""), x: x, y: y(v), width: bw, height: y(0) - y(v), rx: 1.5 }));
+          if (HL[h]) svg.appendChild(el("text", { "class": "hl", x: x + bw / 2, y: y(v) - 7, "text-anchor": "middle" }, HL[h]));
+          if (TICKS[h]) svg.appendChild(el("text", { x: x + bw / 2, y: H - 8, "text-anchor": "middle" }, TICKS[h]));
+        });
+        host.replaceChildren(svg);
+      }
+
+      function hourLabel(h) { return (h % 12 || 12) + (h < 12 ? 'am' : 'pm'); }
+      document.getElementById('chart-values').innerHTML = JFK.map(function (v, h) { return '<tr><th scope="row">' + hourLabel(h) + '</th><td>' + v.toFixed(1) + '</td></tr>'; }).join('');
+      var button = document.getElementById('theme');
+      var theme = 'dark';
+      try { theme = localStorage.getItem('nmo-pablo-theme') || 'dark'; } catch (e) { }
+      function apply() { document.documentElement.dataset.theme = theme; button.textContent = theme === 'dark' ? '☼ Light' : '☾ Dark'; button.setAttribute('aria-label', 'Switch to ' + (theme === 'dark' ? 'light' : 'dark') + ' theme'); }
+      button.addEventListener('click', function () { theme = theme === 'dark' ? 'light' : 'dark'; apply(); try { localStorage.setItem('nmo-pablo-theme', theme); } catch (e) { } });
+      apply(); draw();
+      new ResizeObserver(draw).observe(document.getElementById('jfk'));
+    })();
+  </script>
+</body>
+
+</html>
