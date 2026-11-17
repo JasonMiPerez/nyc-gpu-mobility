@@ -230,3 +230,4 @@ are sampled observations, not exact peaks; short spikes can be missed and RSS ca
 count shared pages more than once. The public static snapshot
 offers a smaller, labeled filter set; the full Dash app supports detailed
 hourly queries without sending raw trip tables to visitors.
+# airityV2
